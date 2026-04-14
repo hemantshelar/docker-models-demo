@@ -1,0 +1,15 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      # Reach Docker Model Runner on the host (enable TCP in Docker Desktop Models settings).
+      Chat__Endpoint: http://host.docker.internal:12434/engines/v1
+      # MCP stdio requires Node/npx in the image; keep disabled unless you extend the image or use a sidecar.
+      Mcp__Enabled: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

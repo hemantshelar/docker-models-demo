@@ -10,6 +10,8 @@ internal static class ChatOptionsFactory
             ChatPreset.DeepSeekR1 => new DeepSeekR1DistillLlamaChatOptions(),
             ChatPreset.Qwen2 => new Qwen2ChatOptions(),
             ChatPreset.Gemma2It => new Gemma2ItChatOptions(),
+            ChatPreset.Qwen3 => new Qwen3ChatOptions(),
+            ChatPreset.Gemma3Qat => new Gemma3QatChatOptions(),
             _ => throw new ArgumentOutOfRangeException(nameof(preset), preset, "Unknown Chat:Preset."),
         };
 

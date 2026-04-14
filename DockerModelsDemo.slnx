@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/DockerModelsDemo/DockerModelsDemo.csproj" />
+    <Project Path="src/DockerModelsDemo.Api/DockerModelsDemo.Api.csproj" />
+    <Project Path="src/DockerModelsDemo.Console/DockerModelsDemo.Console.csproj" />
+    <Project Path="src/DockerModelsDemo.Core/DockerModelsDemo.Core.csproj" />
   </Folder>
 </Solution>

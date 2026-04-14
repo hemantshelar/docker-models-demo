@@ -29,12 +29,16 @@ public static class DmrConnectivityChecker
                     url);
             }
         }
+        catch (Exception ex) when (DmrNetworkErrors.IsLikelyServiceUnreachable(ex))
+        {
+            logger.LogWarning(
+                "Cannot reach Docker Model Runner at {Url}: {Message}. Start Model Runner and enable TCP on port 12434 (Docker Desktop → Settings → Models), or set Chat:SkipStartupConnectivityCheck to true.",
+                url,
+                ex.Message);
+        }
         catch (Exception ex)
         {
-            logger.LogError(
-                ex,
-                "Cannot reach Docker Model Runner at {Url}. Enable host TCP (e.g. port 12434) in Docker Desktop Models settings.",
-                url);
+            logger.LogError(ex, "Unexpected error while checking Docker Model Runner at {Url}.", url);
         }
     }
 }

@@ -1,50 +1,23 @@
-﻿using DockerModelsDemo.Chat;
+using DockerModelsDemo.Chat;
 using DockerModelsDemo.Infrastructure;
 using DockerModelsDemo.Voice;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Microsoft.SemanticKernel;
 
 var builder = Host.CreateApplicationBuilder(args);
-
-builder.Services
-    .AddOptions<ChatSelectionOptions>()
-    .BindConfiguration(ChatSelectionOptions.SectionName)
-    .Validate(
-        o => o.Preset is ChatPreset.DeepSeekR1 or ChatPreset.Qwen2 or ChatPreset.Gemma2It,
-        "Chat:Preset must be DeepSeekR1, Qwen2, or Gemma2It.");
-
-builder.Services.AddSingleton<IChatOptions>(sp =>
-{
-    var selection = sp.GetRequiredService<IOptions<ChatSelectionOptions>>().Value;
-    var preset = ChatOptionsFactory.CreatePreset(selection.Preset);
-    return ChatOptionsFactory.Merge(preset, selection);
-});
-
-builder.Services.AddHttpClient();
-
-builder.Services.AddSingleton<Kernel>(sp =>
-{
-    var opts = sp.GetRequiredService<IChatOptions>();
-    var kernelBuilder = Kernel.CreateBuilder();
-    kernelBuilder.AddOpenAIChatCompletion(
-        modelId: opts.ModelId,
-        apiKey: "not-used",
-        endpoint: new Uri(opts.Endpoint));
-    return kernelBuilder.Build();
-});
-
-builder.Services.AddSingleton<IChatPromptService, DockerModelChatService>();
+builder.Services.AddDockerModelsCore(builder.Configuration);
 
 using var host = builder.Build();
 
 var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("DockerModelsDemo");
 var chatOptions = host.Services.GetRequiredService<IChatOptions>();
+var chatSelection = host.Services.GetRequiredService<IOptions<ChatSelectionOptions>>().Value;
 var http = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient();
 
-await DmrConnectivityChecker.TryCheckAsync(http, chatOptions.Endpoint, logger, CancellationToken.None).ConfigureAwait(false);
+if (!chatSelection.SkipStartupConnectivityCheck)
+    await DmrConnectivityChecker.TryCheckAsync(http, chatOptions.Endpoint, logger, CancellationToken.None).ConfigureAwait(false);
 
 var chat = host.Services.GetRequiredService<IChatPromptService>();
 
@@ -107,10 +80,24 @@ while (true)
         Console.WriteLine(reply);
         Console.WriteLine();
     }
+    catch (DockerModelRunnerUnavailableException ex)
+    {
+        logger.LogWarning("{Message}", ex.Message);
+        Console.WriteLine();
+        Console.WriteLine(ex.Message);
+        Console.WriteLine();
+    }
+    catch (DockerModelNotFoundException ex)
+    {
+        logger.LogWarning("{Message}", ex.Message);
+        Console.WriteLine();
+        Console.WriteLine(ex.Message);
+        Console.WriteLine();
+    }
     catch (Exception ex)
     {
         logger.LogError(ex, "Chat completion failed.");
-        Console.WriteLine("Request failed. Ensure Docker Model Runner is running and Chat:Preset / endpoint are correct.");
+        Console.WriteLine("Request failed. See logs for details.");
         Console.WriteLine();
     }
 }

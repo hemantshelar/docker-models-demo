@@ -16,4 +16,7 @@ public sealed class ChatSelectionOptions
 
     /// <summary>When set, overrides the preset default temperature.</summary>
     public double? Temperature { get; set; }
+
+    /// <summary>When true, skips the startup GET /models probe (useful when DMR is intentionally offline).</summary>
+    public bool SkipStartupConnectivityCheck { get; set; }
 }
