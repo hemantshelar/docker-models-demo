@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.OpenAI;
@@ -9,16 +8,16 @@ namespace DockerModelsDemo.Chat;
 public sealed class DockerModelChatService : IChatPromptService
 {
     private readonly Kernel _kernel;
-    private readonly ChatOptions _options;
+    private readonly IChatOptions _options;
     private readonly ILogger<DockerModelChatService> _logger;
 
     public DockerModelChatService(
         Kernel kernel,
-        IOptions<ChatOptions> options,
+        IChatOptions options,
         ILogger<DockerModelChatService> logger)
     {
         _kernel = kernel;
-        _options = options.Value;
+        _options = options;
         _logger = logger;
     }
 

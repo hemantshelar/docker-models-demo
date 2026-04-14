@@ -10,15 +10,24 @@ using Microsoft.SemanticKernel;
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services
-    .AddOptions<ChatOptions>()
-    .BindConfiguration(ChatOptions.SectionName)
-    .Validate(o => !string.IsNullOrWhiteSpace(o.ModelId), "Chat:ModelId must be set in appsettings.json.");
+    .AddOptions<ChatSelectionOptions>()
+    .BindConfiguration(ChatSelectionOptions.SectionName)
+    .Validate(
+        o => o.Preset is ChatPreset.DeepSeekR1 or ChatPreset.Qwen2 or ChatPreset.Gemma2It,
+        "Chat:Preset must be DeepSeekR1, Qwen2, or Gemma2It.");
+
+builder.Services.AddSingleton<IChatOptions>(sp =>
+{
+    var selection = sp.GetRequiredService<IOptions<ChatSelectionOptions>>().Value;
+    var preset = ChatOptionsFactory.CreatePreset(selection.Preset);
+    return ChatOptionsFactory.Merge(preset, selection);
+});
 
 builder.Services.AddHttpClient();
 
 builder.Services.AddSingleton<Kernel>(sp =>
 {
-    var opts = sp.GetRequiredService<IOptions<ChatOptions>>().Value;
+    var opts = sp.GetRequiredService<IChatOptions>();
     var kernelBuilder = Kernel.CreateBuilder();
     kernelBuilder.AddOpenAIChatCompletion(
         modelId: opts.ModelId,
@@ -32,7 +41,7 @@ builder.Services.AddSingleton<IChatPromptService, DockerModelChatService>();
 using var host = builder.Build();
 
 var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("DockerModelsDemo");
-var chatOptions = host.Services.GetRequiredService<IOptions<ChatOptions>>().Value;
+var chatOptions = host.Services.GetRequiredService<IChatOptions>();
 var http = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient();
 
 await DmrConnectivityChecker.TryCheckAsync(http, chatOptions.Endpoint, logger, CancellationToken.None).ConfigureAwait(false);
@@ -40,7 +49,7 @@ await DmrConnectivityChecker.TryCheckAsync(http, chatOptions.Endpoint, logger, C
 var chat = host.Services.GetRequiredService<IChatPromptService>();
 
 Console.WriteLine("Docker Models + Semantic Kernel — type a prompt, or 'voice' (Windows), 'exit' to quit.");
-Console.WriteLine($"Using model: {chatOptions.ModelId}");
+Console.WriteLine($"Preset: {chatOptions.DisplayName} — model: {chatOptions.ModelId}");
 Console.WriteLine();
 
 while (true)
@@ -101,7 +110,7 @@ while (true)
     catch (Exception ex)
     {
         logger.LogError(ex, "Chat completion failed.");
-        Console.WriteLine("Request failed. Ensure Docker Model Runner is running and Chat:Endpoint / Chat:ModelId are correct.");
+        Console.WriteLine("Request failed. Ensure Docker Model Runner is running and Chat:Preset / endpoint are correct.");
         Console.WriteLine();
     }
 }
